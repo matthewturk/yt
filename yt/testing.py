@@ -3,7 +3,6 @@ import itertools as it
 import os
 import pickle
 import shutil
-import sys
 import tempfile
 import unittest
 from collections.abc import Callable, Mapping
@@ -1240,7 +1239,8 @@ def expand_keywords(keywords, full=False):
 
 
 def skip(reason: str):
-    # a drop-in replacement for pytest.mark.skip decorator with nose-compatibility
+    # a drop-in replacement for pytest.mark.skip decorator
+    # that also works outside of pytest
     def dec(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -1251,7 +1251,7 @@ def skip(reason: str):
 
                 pytest.skip(reason)
             else:
-                # running from nose, or unittest
+                # running from unittest
                 raise SkipTest(reason)
 
         return wrapper
@@ -1260,7 +1260,8 @@ def skip(reason: str):
 
 
 def skipif(condition: bool, reason: str):
-    # a drop-in replacement for pytest.mark.skipif decorator with nose-compatibility
+    # a drop-in replacement for pytest.mark.skipif decorator
+    # that also works outside of pytest
     def dec(func):
         if condition:
             return skip(reason)(func)
@@ -1551,54 +1552,12 @@ def run_nose(
     call_pdb=False,
     module=None,
 ):
-    issue_deprecation_warning(
-        "yt.run_nose (aka yt.testing.run_nose) is deprecated. "
-        "Please do not rely on this function as it will be removed "
-        "in the process of migrating yt tests from nose to pytest.",
-        stacklevel=3,
-        since="4.1",
+    # deprecated since yt 4.1; yt's test suite no longer supports nose
+    raise RuntimeError(
+        "yt.run_nose (aka yt.testing.run_nose) was deprecated in yt 4.1 and "
+        "has been disabled because yt's tests no longer run with nose. "
+        "Run them with pytest instead, e.g. `python -m pytest --pyargs yt`."
     )
-
-    from yt.utilities.logger import ytLogger as mylog
-    from yt.utilities.on_demand_imports import _nose
-
-    orig_level = mylog.getEffectiveLevel()
-    mylog.setLevel(50)
-    nose_argv = sys.argv
-    nose_argv += ["--exclude=answer_testing", "--detailed-errors", "--exe"]
-    if call_pdb:
-        nose_argv += ["--pdb", "--pdb-failures"]
-    if verbose:
-        nose_argv.append("-v")
-    if run_answer_tests:
-        nose_argv.append("--with-answer-testing")
-    if answer_big_data:
-        nose_argv.append("--answer-big-data")
-    if module:
-        nose_argv.append(module)
-    initial_dir = os.getcwd()
-    yt_file = os.path.abspath(__file__)
-    yt_dir = os.path.dirname(yt_file)
-    if os.path.samefile(os.path.dirname(yt_dir), initial_dir):
-        # Provide a nice error message to work around nose bug
-        # see https://github.com/nose-devs/nose/issues/701
-        raise RuntimeError(
-            """
-    The yt.run_nose function does not work correctly when invoked in
-    the same directory as the installed yt package. Try starting
-    a python session in a different directory before invoking yt.run_nose
-    again. Alternatively, you can also run the "nosetests" executable in
-    the current directory like so:
-
-        $ nosetests
-            """
-        )
-    os.chdir(yt_dir)
-    try:
-        _nose.run(argv=nose_argv)
-    finally:
-        os.chdir(initial_dir)
-        mylog.setLevel(orig_level)
 
 
 def assert_allclose_units(actual, desired, rtol=1e-7, atol=0, **kwargs):

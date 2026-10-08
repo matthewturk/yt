@@ -352,17 +352,6 @@ class h5py_imports(OnDemand):
 _h5py = h5py_imports()
 
 
-class nose_imports(OnDemand):
-    @safe_import
-    def run(self):
-        from nose import run
-
-        return run
-
-
-_nose = nose_imports()
-
-
 class libconf_imports(OnDemand):
     @safe_import
     def load(self):
