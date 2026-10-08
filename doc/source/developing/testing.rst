@@ -152,21 +152,15 @@ More pytest options can be found by using the ``--help`` flag
 
 Answer Testing
 --------------
-.. note::
-    This section documents answer tests run with ``pytest``. The plan is to
-    switch to using ``pytest`` for answer tests at some point in the future,
-    but currently (July 2024), answer tests are still implemented and run with
-    ``nose``. We generally encourage developers to use ``pytest`` for any new
-    tests, but if you need to change or update one of the older ``nose``
-    tests, or are, e.g., writing a new frontend,
-    an `older version of this documentation <https://yt-project.org/docs/4.0.0/developing/testing.html#answer-testing>`_
-    decribes how the ``nose`` tests work.
+yt has two kinds of answer tests, both run with ``pytest``:
 
-.. note::
-    Given that nose never had support for Python 3.10 (which as of yt 4.4 is our
-    oldest supported version), it is necessary to patch it to get tests running.
-    This is the command we run on CI to this end
-    ``find .venv/lib/python3.10/site-packages/nose -name '*.py' -exec sed -i -e s/collections.Callable/collections.abc.Callable/g '{}' ';'``
+* Most frontends use the answer test classes in
+  ``yt/utilities/answer_testing/framework.py`` (e.g. ``FieldValuesTest``,
+  ``small_patch_amr``). These tests are listed in ``tests/tests.yaml`` under
+  ``answer_tests``, grouped into named sets of answers such as
+  ``local_owls_009``. See :ref:`run_framework_answer_testing`.
+* Newer tests use the hash-based framework described in the rest of this
+  section (``pytest.mark.answer_test`` and the ``hashing`` fixture).
 
 What Do Answer Tests Do
 ^^^^^^^^^^^^^^^^^^^^^^^
@@ -230,6 +224,37 @@ The result of each test is printed to STDOUT. If a test passes, pytest prints a 
 exception, or errors out for some reason, then an F is printed.  Explicit descriptions for each test
 are also printed if you pass ``-v`` to the ``pytest`` executable. Similar to the unit tests, the ``-s`` and ``--pdb`` options can be passed, as well.
 
+
+.. _run_framework_answer_testing:
+
+How to Run the ``tests.yaml`` Answer Tests
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+With ``--with-answer-testing``, the tests listed in ``tests/tests.yaml`` are
+marked as answer tests and every other test is skipped. Each group of
+``tests.yaml`` has its own answer file,
+``<local-dir>/py{XY}_<group>/py{XY}_<group>`` (``py{XY}`` is the Python version,
+e.g. ``py313``), which is written at the end of the session with
+``--answer-store`` and read otherwise. Answers are only comparable between runs
+with the same Python version. Tests that need big data files only run with
+``--answer-big-data``. For example, for the owls frontend (group
+``local_owls_009``):
+
+.. code-block:: bash
+
+   $ cd $YT_GIT
+   $ # with a "known good" version of yt: store the answers
+   $ pytest yt/frontends/owls --with-answer-testing --answer-big-data --answer-store --local-dir="$HOME/Documents/test"
+   $ # with the version to test: compare against them
+   $ pytest yt/frontends/owls --with-answer-testing --answer-big-data --local-dir="$HOME/Documents/test"
+
+``python tests/pytest_runner.py`` runs all answer tests (both kinds) against the
+answers in ``./answer-store``.
+
+To update the answers of a group, bump the number in its name in
+``tests/tests.yaml`` (e.g. ``local_owls_009`` to ``local_owls_010``). A new test
+must be added to a group in ``tests/tests.yaml`` (as ``path/to/test_file.py:test_function``)
+to run as an answer test.
 
 How to Write Answer Tests
 ^^^^^^^^^^^^^^^^^^^^^^^^^

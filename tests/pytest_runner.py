@@ -1,9 +1,8 @@
-"""This is a helper script for running answer tests on CI services.
+"""This is a helper script for running yt's answer tests.
 
-It's currently used on:
-  * Jenkins
-  * GHA
-for executing answer tests and optionally generating new answers.
+Run it from the top of the yt repository. It compares against the answers in
+./answer-store (see doc/source/developing/testing.rst). Answers that are missing
+for the hash-based tests are then generated in ./artifacts.
 """
 
 import glob
@@ -18,9 +17,8 @@ if __name__ == "__main__":
         "-v",
         "-rsfE",  # it means -r "sfE" (show skipped, failed, errors), no -r -s -f -E
         "--with-answer-testing",
-        "-m answer_test",
-        f"-n {int(os.environ.get('NUM_WORKERS', 1))}",
-        "--dist=loadscope",
+        "-m",
+        "answer_test",
     ]
     pytest.main(pytest_args + ["--local-dir=answer-store", "--junitxml=answers.xml"])
 
