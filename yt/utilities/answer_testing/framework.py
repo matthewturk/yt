@@ -14,7 +14,6 @@ import tempfile
 import time
 import warnings
 import zlib
-from collections import defaultdict
 
 import numpy as np
 from matplotlib import image as mpimg
@@ -23,7 +22,7 @@ from numpy.testing import assert_almost_equal, assert_equal
 
 from yt.config import ytcfg
 from yt.data_objects.static_output import Dataset
-from yt.funcs import get_pbar, get_yt_version
+from yt.funcs import get_pbar
 from yt.loaders import load, load_simulation
 from yt.testing import (
     assert_allclose_units,
@@ -37,20 +36,12 @@ from yt.utilities.exceptions import (
     YTNoOldAnswer,
     YTUnidentifiedDataType,
 )
-from yt.utilities.logger import disable_stream_logging
 from yt.visualization import (
     image_writer as image_writer,
     particle_plots as particle_plots,
     plot_window as pw,
     profile_plotter as profile_plotter,
 )
-
-try:
-    from nose.plugins import Plugin
-except ImportError:
-    # nose is only needed to run the AnswerTesting plugin, not to import
-    # the helpers defined in this module (e.g. from pytest)
-    Plugin = object
 
 mylog = logging.getLogger("nose.plugins.answer-testing")
 run_big_data = False
@@ -59,142 +50,6 @@ run_big_data = False
 _latest = ytcfg.get("yt", "gold_standard_filename")
 _latest_local = ytcfg.get("yt", "local_standard_filename")
 _url_path = ytcfg.get("yt", "answer_tests_url")
-
-
-class AnswerTesting(Plugin):
-    name = "answer-testing"
-    _my_version = None
-
-    def options(self, parser, env=os.environ):
-        super().options(parser, env=env)
-        parser.add_option(
-            "--answer-name",
-            dest="answer_name",
-            metavar="str",
-            default=None,
-            help="The name of the standard to store/compare against",
-        )
-        parser.add_option(
-            "--answer-store",
-            dest="store_results",
-            metavar="bool",
-            default=False,
-            action="store_true",
-            help="Should we store this result instead of comparing?",
-        )
-        parser.add_option(
-            "--local",
-            dest="local_results",
-            default=False,
-            action="store_true",
-            help="Store/load reference results locally?",
-        )
-        parser.add_option(
-            "--answer-big-data",
-            dest="big_data",
-            default=False,
-            help="Should we run against big data, too?",
-            action="store_true",
-        )
-        parser.add_option(
-            "--local-dir",
-            dest="output_dir",
-            metavar="str",
-            help="The name of the directory to store local results",
-        )
-
-    @property
-    def my_version(self, version=None):
-        if self._my_version is not None:
-            return self._my_version
-        if version is None:
-            try:
-                version = get_yt_version()
-            except Exception:
-                version = f"UNKNOWN{time.time()}"
-        self._my_version = version
-        return self._my_version
-
-    def configure(self, options, conf):
-        super().configure(options, conf)
-        if not self.enabled:
-            return
-        disable_stream_logging()
-
-        # Parse through the storage flags to make sense of them
-        # and use reasonable defaults
-        # If we're storing the data, default storage name is local
-        # latest version
-        if options.store_results:
-            if options.answer_name is None:
-                self.store_name = _latest_local
-            else:
-                self.store_name = options.answer_name
-            self.compare_name = None
-        # if we're not storing, then we're comparing, and we want default
-        # comparison name to be the latest gold standard
-        # either on network or local
-        else:
-            if options.answer_name is None:
-                if options.local_results:
-                    self.compare_name = _latest_local
-                else:
-                    self.compare_name = _latest
-            else:
-                self.compare_name = options.answer_name
-            self.store_name = self.my_version
-
-        self.store_results = options.store_results
-
-        ytcfg["yt", "internals", "within_testing"] = True
-        AnswerTestingTest.result_storage = self.result_storage = defaultdict(dict)
-        if self.compare_name == "SKIP":
-            self.compare_name = None
-        elif self.compare_name == "latest":
-            self.compare_name = _latest
-
-        # Local/Cloud storage
-        if options.local_results:
-            if options.output_dir is None:
-                print("Please supply an output directory with the --local-dir option")
-                sys.exit(1)
-            storage_class = AnswerTestLocalStorage
-            output_dir = os.path.realpath(options.output_dir)
-            # Fix up filename for local storage
-            if self.compare_name is not None:
-                self.compare_name = os.path.join(
-                    output_dir, self.compare_name, self.compare_name
-                )
-
-            # Create a local directory only when `options.answer_name` is
-            # provided. If it is not provided then creating local directory
-            # will depend on the `AnswerTestingTest.answer_name` value of the
-            # test, this case is handled in AnswerTestingTest class.
-            if options.store_results and options.answer_name is not None:
-                name_dir_path = os.path.join(output_dir, self.store_name)
-                if not os.path.isdir(name_dir_path):
-                    os.makedirs(name_dir_path)
-                self.store_name = os.path.join(name_dir_path, self.store_name)
-        else:
-            storage_class = AnswerTestCloudStorage
-
-        # Initialize answer/reference storage
-        AnswerTestingTest.reference_storage = self.storage = storage_class(
-            self.compare_name, self.store_name
-        )
-        AnswerTestingTest.options = options
-
-        self.local_results = options.local_results
-        global run_big_data
-        run_big_data = options.big_data
-
-    def finalize(self, result=None):
-        if not self.store_results:
-            return
-        self.storage.dump(self.result_storage)
-
-    def help(self):
-        return "yt answer testing support"
 
 
 class AnswerTestStorage:

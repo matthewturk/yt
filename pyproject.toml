@@ -80,10 +80,6 @@ Documentation = "https://yt-project.org/doc/"
 Source = "https://github.com/yt-project/yt/"
 Tracker = "https://github.com/yt-project/yt/issues"
 
-[project.entry-points."nose.plugins.0.10"]
-# this section can be cleaned when nose tests on GHA are removed
-answer-testing = "yt.utilities.answer_testing.framework:AnswerTesting"
-
 [project.optional-dependencies]
 # some generic, reusable constraints on optional-deps
 HDF5 = [
@@ -221,7 +217,6 @@ docs = [
     "jinja2<3.2.0",
     "jupyter-client>=8.3.1",
     "nbsphinx>=0.9.3",
-    "nose~=1.3.7 ; python_full_version < '3.10'",
     "pytest>=6.1",
     "pyx>=0.15",
     "sphinx>=7.2.5",
@@ -233,14 +228,6 @@ mapserver = [
 ]
 mapping = [
     "cartopy[plotting]>=0.22.0",
-]
-nosetest = [
-    "nose~=1.3.7",
-    "nose-exclude>=0.5.0",
-    "nose-timer~=1.0.0",
-    # nose's plugin system silently requires pkg_resources,
-    # which was part of setuptools but removed in version 82.0.0
-    "setuptools>=77.0.1, <82.0.0",
 ]
 typecheck = [
     "mypy>=1.18.2",

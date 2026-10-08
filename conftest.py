@@ -198,7 +198,8 @@ def pytest_configure(config):
 
 
 # >>> nose-style answer tests (yt.utilities.answer_testing.framework)
-# This mirrors the nose AnswerTesting plugin as tests/nose_runner.py used it:
+# This replaces the nose AnswerTesting plugin, as the former tests/nose_runner.py
+# used it:
 # nose ran one process per tests/tests.yaml group, with
 # --local --local-dir=<dir> --answer-name=py{XY}_{group}, so each group had its
 # own result storage and answer file <dir>/py{XY}_{group}/py{XY}_{group}.
@@ -374,7 +375,7 @@ def pytest_collection_modifyitems(config, items):
     """
     if config.getoption("--with-answer-testing"):
         # tests listed in tests/tests.yaml are answer tests (as on Jenkins,
-        # where nose_runner.py ran them in their own answer-testing processes)
+        # where the former tests/nose_runner.py ran them in separate nose processes)
         for item in items:
             if _answer_group(item) is not None:
                 item.add_marker(pytest.mark.answer_test)
