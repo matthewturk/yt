@@ -332,10 +332,7 @@ combine-as-imports = true
 [tool.pytest.ini_options]
 addopts = '''
     -rsfE
-    --ignore-glob='/*/yt/data_objects/tests/test_particle_trajectories.py'
-    --ignore-glob='/*/yt/fields/tests/test_xray_fields.py'
     --ignore-glob='/*/yt/frontends/gdf/tests/test_outputs.py'
-    --ignore-glob='/*/yt/frontends/moab/tests/test_c5.py'
     --ignore-glob='/*/yt/visualization/tests/test_line_plots.py'
     --ignore-glob='/*/yt/visualization/tests/test_mesh_slices.py'
     --ignore-glob='/*/yt/visualization/tests/test_raw_field_slices.py'
